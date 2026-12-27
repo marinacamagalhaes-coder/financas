@@ -418,6 +418,7 @@ async function carregar() {
 const corCat = n => (S.cats.find(c => c.nome === n) || {}).cor || "#8a8f98";
 const contaPai = id => !!(S.contas.find(c => c.id === id) || {}).pago_pelo_pai;
 
+const dataHora = d => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 /* ---------- sincronizar ---------- */
 async function chamarFuncao(body) {
   const { data: { session } } = await sb.auth.getSession();
@@ -431,8 +432,8 @@ $("#btnSync").onclick = async () => {
   try {
     if (!S.itens.length) { toast("Nenhuma conexão ainda. Adicione o Item ID em Ajustes."); irPara("ajustes"); return; }
     const j = await chamarFuncao({ action: "sync" });
-    const n = (j.resultado || []).reduce((a, r) => a + r.transacoes, 0);
-    toast(`Atualizado: ${n} transações conferidas.`); await carregar();
+    const velho = S.itens.map(i => i.banco_em).filter(Boolean).sort()[0], novo = (j.resultado || []).map(r => r.banco_em).filter(Boolean).sort()[0];
+    toast(novo && velho && new Date(novo) <= new Date(velho) ? `Nada novo ainda. A Pluggy lê o Bradesco uma vez por dia; a última foi em ${dataHora(novo)}.` : "Dados novos do banco carregados.", 5000); await carregar();
   } catch (e) { toast(e.message, 5000); }
   finally { b.disabled = false; b.innerHTML = ICONE_SYNC; }
 };
@@ -476,7 +477,8 @@ const proxVenc = c => { // o banco informa o último vencimento; avança até o 
 
 /* ---------- render ---------- */
 function renderTudo() {
-  const l = S.log; $("#ultimoSync").textContent = l ? `${l.ok ? "Atualizado" : "Falha na atualização"} em ${new Date(l.iniciado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizado";
+  const l = S.log, be = S.itens.map(i => i.banco_em).filter(Boolean).sort()[0];
+  $("#ultimoSync").textContent = !l ? "Ainda não sincronizado" : !l.ok ? `Falha na atualização em ${dataHora(l.iniciado_em)}` : be ? `Banco lido em ${dataHora(be)}` : `Atualizado em ${dataHora(l.iniciado_em)}`;
   renderInicio(); renderGastos(); renderCartoes(); renderInvest(); renderInsights(); renderAjustes();
 }
 
