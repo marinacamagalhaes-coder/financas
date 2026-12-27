@@ -757,16 +757,19 @@ function baseInsights() {
   const h = new Date(), m = n => new Date(h.getFullYear(), h.getMonth() - n, 1);
   const gastos = n => txDoMes(m(n)).filter(t => t.eh_gasto);
   const fechados = [1, 2, 3].map(gastos).filter(l => l.length), n = Math.max(fechados.length, 1), tres = fechados.flat();
+  // cartão do pai: a média é por fatura importada, não por mês do calendário
+  const mesFat = t => /^fatura-.*-\d{4}-\d{2}\|/.test(t.id) ? t.id.split("|")[0].slice(-7) : t.data.slice(0, 7);
+  const doPai = S.tx.filter(t => t.eh_gasto && t.pago_pelo_pai), fats = [...new Set(doPai.map(mesFat))].sort().slice(-3), nPai = Math.max(fats.length, 1), pai = doPai.filter(t => fats.includes(mesFat(t)));
   const d90 = new Date(h); d90.setDate(d90.getDate() - 90);
-  return { h, m, gastos, n, tres, d90: S.tx.filter(t => t.eh_gasto && parseD(t.data) >= d90), temPai: S.tx.some(t => t.pago_pelo_pai) };
+  return { h, m, gastos, n, tres, pai, nPai, d90: S.tx.filter(t => t.eh_gasto && parseD(t.data) >= d90), temPai: S.tx.some(t => t.pago_pelo_pai) };
 }
 const cartaoIns = (tit, corpo, valor, acao) => `<div class="card ins"><h2>${tit}</h2>${valor ? `<div class="insv num">${valor}</div>` : ""}<div class="inst">${corpo}</div>${acao ? `<div class="acao"><b>O que fazer:</b> ${acao}</div>` : ""}</div>`;
 function renderInsights() {
   if (!S.cfg || !S.tx) return;
   const B = baseInsights(), sal = Number(S.cfg.salario) || 0;
   if (!B.tres.length) { $("#nResumo").innerHTML = `<div class="card empty">Os insights aparecem depois do primeiro mês fechado de gastos.</div>`; $("#nTopo").textContent = "--"; ["#nSim", "#nAchados", "#nInv"].forEach(x => $(x).innerHTML = ""); return; }
-  const meus = B.tres.filter(t => !t.pago_pelo_pai), pai = B.tres.filter(t => t.pago_pelo_pai);
-  const mediaMeus = soma(meus) / B.n, mediaPai = soma(pai) / B.n, mediaPix = soma(meus.filter(t => t.categoria === "Pix para pessoas")) / B.n;
+  const meus = B.tres.filter(t => !t.pago_pelo_pai), pai = B.pai;
+  const mediaMeus = soma(meus) / B.n, mediaPai = soma(pai) / B.nPai, mediaPix = soma(meus.filter(t => t.categoria === "Pix para pessoas")) / B.n;
   const meses = B.n === 1 ? "no último mês fechado" : `na média dos últimos ${B.n} meses fechados`;
 
   // resumo
@@ -776,13 +779,13 @@ function renderInsights() {
     <div class="track" style="margin:12px 0 8px"><div class="fill" style="width:${larg(mediaMeus - mediaPix)}%;background:var(--accent)"></div><div class="fill" style="width:${larg(mediaPix)}%;background:${corCat("Pix para pessoas")}"></div></div>
     <div class="legend" style="flex-wrap:wrap;gap:6px 16px"><span><i style="background:var(--accent)"></i>Compras e contas ${brlK(mediaMeus - mediaPix)}</span><span><i style="background:${corCat("Pix para pessoas")}"></i>Pix para pessoas ${brlK(mediaPix)}</span></div>
     ${sal ? `<div class="inst" style="margin-top:12px">${sal > mediaMeus ? `Sobrariam cerca de <b>${brl(sal - mediaMeus)}</b> por mês.` : `Você gasta <b>${brl(mediaMeus - sal)}</b> a mais do que o salário por mês.`}${mediaPix > mediaMeus * .2 ? " Os Pix pesam bastante: se parte for repasse, sua conta real é melhor que essa." : ""}</div>` : ""}
-    ${mediaPai > 0 ? `<div class="inst" style="margin-top:8px"><span style="color:var(--pai)">No cartão do seu pai: mais <b>${brl(mediaPai)}</b> por mês.</span></div>` : ""}</div>`;
+    ${mediaPai > 0 ? `<div class="inst" style="margin-top:8px"><span style="color:var(--pai)">No cartão do seu pai: mais <b>${brl(mediaPai)}</b> ${B.nPai > 1 ? `por mês, na média de ${B.nPai} faturas` : "na única fatura importada"}.</span></div>` : ""}</div>`;
 
   // simulador
-  const porCat = {}; for (const t of B.tres) { if (FIXAS.includes(t.categoria)) continue; const o = porCat[t.categoria] ||= { meus: 0, pai: 0 }; o[t.pago_pelo_pai ? "pai" : "meus"] += Number(t.valor_gasto) / B.n; }
+  const porCat = {}; for (const t of [...meus, ...pai]) { if (FIXAS.includes(t.categoria)) continue; const o = porCat[t.categoria] ||= { meus: 0, pai: 0 }; o[t.pago_pelo_pai ? "pai" : "meus"] += Number(t.valor_gasto) / (t.pago_pelo_pai ? B.nPai : B.n); }
   const linhas = Object.entries(porCat).map(([nome, v]) => ({ nome, ...v, total: v.meus + v.pai })).filter(x => x.total >= 40).sort((a, b) => b.total - a.total);
   const corte = nome => S.cortes[nome] ?? 20;
-  $("#nSim").innerHTML = linhas.length ? `<div class="card"><h2>Quanto dá para cortar</h2><div class="inst" style="margin-bottom:6px">Arraste e veja o efeito. A base é o seu gasto médio por mês.</div>
+  $("#nSim").innerHTML = linhas.length ? `<div class="card"><h2>Quanto dá para cortar</h2><div class="inst" style="margin-bottom:6px">Arraste e veja o efeito. A base é o seu gasto médio por mês${pai.length ? ", somando o cartão do seu pai" : ""}.</div>
     ${linhas.map((x, i) => `<div class="sim"><div class="top"><span class="name"><span class="dot" style="background:${corCat(x.nome)}"></span>${esc(x.nome)}</span><span class="num sub">${brl(x.total)}</span></div>
       <input type="range" min="0" max="100" step="10" value="${corte(x.nome)}" data-i="${i}" aria-label="Corte em ${esc(x.nome)}"><div class="simr num" data-r="${i}"></div></div>`).join("")}
     <div class="simt" id="nSimT"></div></div>` : "";
@@ -801,7 +804,7 @@ function renderInsights() {
   // achados
   const A = [];
   if (!B.temPai) A.push([1e9, cartaoIns("Falta metade da história", "Seus Uber, 99 e iFood estão no Aeternum, e nenhuma fatura dele foi importada. Sem ela, transporte e alimentação aparecem quase zerados aqui.", "", "vá em Cartões e toque em Importar PDF, pelo computador.")]);
-  const ass = B.tres.filter(t => t.categoria === "Assinaturas"), mAss = soma(ass) / B.n;
+  const ass = meus.filter(t => t.categoria === "Assinaturas"), mAss = soma(ass) / B.n;
   if (mAss >= 50) {
     const q = {}; ass.forEach(t => { const k = limpo(t.descricao); q[k] = (q[k] || 0) + Number(t.valor_gasto) / B.n; });
     const top = Object.entries(q).sort((a, b) => b[1] - a[1]), ap = B.d90.filter(t => limpo(t.descricao) === "Apple");
@@ -810,11 +813,11 @@ function renderInsights() {
   const tar = B.d90.filter(t => /TARIFA BANCARIA/i.test(t.descricao));
   if (tar.length) { const v = Number(tar[0].valor_gasto); A.push([v * 4, cartaoIns("Tarifa do banco", `São <b>${brl(v * 12)}</b> por ano só para manter o pacote da conta. O pacote pago é opcional: pelas regras do Banco Central, todo banco tem que oferecer os serviços essenciais sem tarifa.`, `${brl(v)} por mês`, "pergunte ao gerente se seus investimentos dão isenção. Se não derem, peça a troca pelos serviços essenciais e veja antes o que você perde.")]); }
   // categorias acima do normal
-  const ref = B.h.getDate() >= 20 ? 0 : 1, atual = {}, antes = {};
-  B.gastos(ref).forEach(t => atual[t.categoria] = (atual[t.categoria] || 0) + Number(t.valor_gasto));
-  [1, 2, 3].flatMap(i => B.gastos(ref + i)).forEach(t => antes[t.categoria] = (antes[t.categoria] || 0) + Number(t.valor_gasto) / 3);
+  const ref = B.h.getDate() >= 20 ? 0 : 1, atual = {}, antes = {}, meusDe = i => B.gastos(i).filter(t => !t.pago_pelo_pai);
+  meusDe(ref).forEach(t => atual[t.categoria] = (atual[t.categoria] || 0) + Number(t.valor_gasto));
+  [1, 2, 3].flatMap(i => meusDe(ref + i)).forEach(t => antes[t.categoria] = (antes[t.categoria] || 0) + Number(t.valor_gasto) / 3);
   const subiu = Object.entries(atual).filter(([c]) => !["Pix para pessoas", "Outros", "Saúde e bem-estar"].includes(c)).map(([c, v]) => ({ c, v, a: antes[c] || 0 })).filter(x => x.v - x.a >= 100 && x.v >= x.a * 1.3).sort((a, b) => (b.v - b.a) - (a.v - a.a)).slice(0, 2);
-  for (const x of subiu) { const l = B.gastos(ref).filter(t => t.categoria === x.c), par = soma(l.filter(t => t.total_parcelas > 1));
+  for (const x of subiu) { const l = meusDe(ref).filter(t => t.categoria === x.c), par = soma(l.filter(t => t.total_parcelas > 1));
     A.push([x.v - x.a, cartaoIns(`${esc(x.c)} acima do normal`, `Foi o total de ${mesNomeCurto(B.m(ref))}, contra média de ${brl(x.a)} nos três meses anteriores.${par > x.v * .3 ? ` Desse valor, ${brl(par)} são parcelas de compras já feitas.` : ""}`, brl(x.v), par > x.v * .6 ? "o gasto já aconteceu. O que resolve agora é não abrir parcela nova nessa categoria até estas acabarem." : "abra Gastos, busque pela categoria e veja quais compras você repetiria.")]); }
   // parcelas futuras
   const fut = {}; let nPar = 0;
