@@ -48,8 +48,8 @@ header.top .in{max-width:560px;margin:0 auto;padding:0 20px}
 header.top .linha{display:flex;align-items:center;justify-content:space-between;gap:12px}
 header.top h1{font-size:clamp(20px,6.4vw,25px);font-weight:800;font-stretch:122%;letter-spacing:-.02em;line-height:1.15}
 header.top .sub{color:var(--navy-3)}
-.acoes{display:flex;gap:8px;flex:none}
-.redondo{width:44px;height:44px;border-radius:50%;border:0;background:var(--navy-2);color:#fff;display:grid;place-items:center;cursor:pointer}
+.acoes{display:flex;gap:6px;flex:none}
+.redondo{width:42px;height:42px;border-radius:50%;border:0;background:var(--navy-2);color:#fff;display:grid;place-items:center;cursor:pointer}
 .redondo svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .redondo:disabled{opacity:.6}
 .topo{margin-top:12px}
@@ -153,6 +153,26 @@ table.t th{color:var(--text-2);font-weight:600}
 table.t td:first-child,table.t th:first-child{text-align:left}
 details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 2px}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
+.secao{font-size:21px;font-weight:800;font-stretch:120%;letter-spacing:-.02em;margin:26px 2px 12px}
+.insv{font-size:26px;font-weight:800;font-stretch:108%;letter-spacing:-.02em;line-height:1.2;margin-bottom:4px}
+.inst{color:var(--text);line-height:1.45}
+.acao{margin-top:12px;padding:11px 13px;border-radius:13px;background:var(--accent-soft);line-height:1.42;font-size:14.5px}
+.sim{padding:13px 0 11px;border-top:1px solid var(--line)}
+.sim .top{display:flex;justify-content:space-between;align-items:center}
+.sim .name{display:flex;align-items:center;gap:8px;font-weight:600}
+.sim input{width:100%;height:32px;margin:2px 0;accent-color:var(--accent)}
+.simr{font-size:14px;color:var(--text-2)}
+.simr b{color:var(--pos)}
+.simt{border-top:2px solid var(--borda);padding-top:14px;margin-top:4px}
+.par{display:flex;align-items:center;gap:10px;padding:6px 0}
+.par span{width:34px;flex:none;color:var(--text-2);font-size:14px}
+.par .track{flex:1}
+.par b{min-width:78px;text-align:right}
+.par2{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.par2:first-child{border-top:0}
+.par2 b{white-space:nowrap}
+.perg{padding-left:20px;line-height:1.45}
+.perg li{margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -176,6 +196,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
     <div class="acoes">
       <button class="redondo" id="btnOlho" aria-label="Ocultar valores" aria-pressed="false"></button>
       <button class="redondo" id="btnSync" aria-label="Atualizar dados"></button>
+      <button class="redondo" id="btnCfg" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
     </div>
   </div>
   <div class="topo" data-topo="inicio">
@@ -186,6 +207,10 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
   <div class="topo hidden" data-topo="gastos">
     <div class="rotulo" id="gRotulo">Total gasto</div>
     <div><span class="grande marca num" id="gTotal">--</span></div>
+  </div>
+  <div class="topo hidden" data-topo="insights">
+    <div class="rotulo">Com os cortes abaixo, você guarda por mês</div>
+    <div><span class="grande marca num" id="nTopo">--</span></div>
   </div>
   <div class="topo hidden" data-topo="invest">
     <div class="rotulo">Total investido</div>
@@ -237,6 +262,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
   </section>
 
   <!-- CARTÕES -->
+  <section data-tab="insights" class="hidden"><div id="nResumo"></div><div id="nSim"></div><div id="nAchados"></div><div id="nInv"></div></section>
   <section data-tab="cartoes" class="hidden"><div id="cLista"></div>
     <div class="card"><h2>Fatura do Aeternum</h2><p class="sub" style="margin-bottom:14px">Uma vez por mês, baixe o PDF do extrato da fatura no app do Bradesco e envie aqui.</p><button class="btn" id="impBtn">Importar PDF</button><input type="file" id="impArq" accept="application/pdf,.pdf" hidden></div>
   </section>
@@ -291,9 +317,9 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
 <nav class="tabs hidden" id="tabs"><div class="in">
   <button data-go="inicio" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Início</button>
   <button data-go="gastos"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Gastos</button>
+  <button data-go="insights"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.8 10.6c.8.7 1.3 1.5 1.3 2.4h5c0-.9.5-1.7 1.3-2.4A6 6 0 0 0 12 3z"/></svg>Insights</button>
   <button data-go="cartoes"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>Cartões</button>
   <button data-go="invest"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Investir</button>
-  <button data-go="ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
 </div></nav>
 
 <div class="sheet-bg" id="sheetBg"></div>
@@ -331,7 +357,7 @@ function pintarOlho() {
 pintarOlho(); $("#btnSync").innerHTML = ICONE_SYNC;
 $("#btnOlho").onclick = () => {
   S.oculto = !S.oculto; try { localStorage.setItem("ocultar", S.oculto ? "1" : "0"); } catch (e) {}
-  pintarOlho(); renderInicio(); renderGastos(); renderCartoes(); renderInvest();
+  pintarOlho(); renderInicio(); renderGastos(); renderCartoes(); renderInvest(); renderInsights();
 };
 
 /* ---------- autenticação ---------- */
@@ -412,13 +438,14 @@ $("#btnSync").onclick = async () => {
 };
 
 /* ---------- navegação ---------- */
-const titulos = { inicio: "Olá, Marina", gastos: "Gastos", cartoes: "Cartões", invest: "Investimentos", ajustes: "Ajustes" };
+const titulos = { inicio: "Olá, Marina", gastos: "Gastos", insights: "Insights", cartoes: "Cartões", invest: "Investir", ajustes: "Ajustes" };
 function irPara(tab) {
   $$("section[data-tab]").forEach(s => s.classList.toggle("hidden", s.dataset.tab !== tab));
   $$("nav.tabs button").forEach(b => b.classList.toggle("on", b.dataset.go === tab));
   $$("[data-topo]").forEach(s => s.classList.toggle("hidden", s.dataset.topo !== tab));
   $("#titulo").textContent = titulos[tab]; window.scrollTo(0, 0);
 }
+$("#btnCfg").onclick = () => irPara("ajustes");
 $$("nav.tabs button").forEach(b => b.onclick = () => irPara(b.dataset.go));
 
 /* ---------- cálculos ---------- */
@@ -450,7 +477,7 @@ const proxVenc = c => { // o banco informa o último vencimento; avança até o 
 /* ---------- render ---------- */
 function renderTudo() {
   const l = S.log; $("#ultimoSync").textContent = l ? `${l.ok ? "Atualizado" : "Falha na atualização"} em ${new Date(l.iniciado_em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}` : "Ainda não sincronizado";
-  renderInicio(); renderGastos(); renderCartoes(); renderInvest(); renderAjustes();
+  renderInicio(); renderGastos(); renderCartoes(); renderInvest(); renderInsights(); renderAjustes();
 }
 
 function barrasCategorias(lista, alvo, comOrcamento) {
@@ -715,6 +742,115 @@ function interpretar(linhas, topo, pe) {
   const foraDeOrdem = itens.some((x, i) => i && x.data > itens[i - 1].data);
   const ultima = itens.length ? new Date(Math.max(...itens.map(x => +x.data))) : null;
   return { itens, ruins, final, emissao, soma, total, foraDeOrdem, ultima, confere: total !== null && soma === total && !ruins.length && !foraDeOrdem };
+}
+
+/* ---------- insights ---------- */
+const GRUPOS = [[/APPLE\.?COM/i, "Apple"], [/^UBER|UBERRIDES/i, "Uber"], [/99 ?FOOD/i, "99Food"], [/^99( |$|\*|APP|POP)/i, "99"], [/^IFD|IFOOD/i, "iFood"], [/SEPHORA/i, "Sephora"], [/HERING/i, "Hering"], [/ZARA/i, "Zara"], [/SHEIN/i, "Shein"], [/GOOGLE/i, "Google"], [/CANVA/i, "Canva"]];
+const limpo = d => { const g = GRUPOS.find(([r]) => r.test(d || "")); if (g) return g[1];
+  return String(d || "").replace(/ - DOCTO.*$/, "").replace(/\s+\d\d\/\d\d$/, "").replace(/^PIX (ENVIADO|QR CODE \w+) - DES:?\s*/, "").trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); };
+const FIXAS = ["Pix para pessoas", "Saúde e bem-estar", "Outros", "Tarifas e impostos"]; // fora do simulador
+S.cortes = {}; try { S.cortes = JSON.parse(localStorage.getItem("cortes") || "{}") || {}; } catch (e) {}
+const soma = l => l.reduce((a, t) => a + Number(t.valor_gasto), 0);
+const pct = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%";
+const mesNomeCurto = d => d.toLocaleDateString("pt-BR", { month: "long" });
+function baseInsights() {
+  const h = new Date(), m = n => new Date(h.getFullYear(), h.getMonth() - n, 1);
+  const gastos = n => txDoMes(m(n)).filter(t => t.eh_gasto);
+  const fechados = [1, 2, 3].map(gastos).filter(l => l.length), n = Math.max(fechados.length, 1), tres = fechados.flat();
+  const d90 = new Date(h); d90.setDate(d90.getDate() - 90);
+  return { h, m, gastos, n, tres, d90: S.tx.filter(t => t.eh_gasto && parseD(t.data) >= d90), temPai: S.tx.some(t => t.pago_pelo_pai) };
+}
+const cartaoIns = (tit, corpo, valor, acao) => `<div class="card ins"><h2>${tit}</h2>${valor ? `<div class="insv num">${valor}</div>` : ""}<div class="inst">${corpo}</div>${acao ? `<div class="acao"><b>O que fazer:</b> ${acao}</div>` : ""}</div>`;
+function renderInsights() {
+  if (!S.cfg || !S.tx) return;
+  const B = baseInsights(), sal = Number(S.cfg.salario) || 0;
+  if (!B.tres.length) { $("#nResumo").innerHTML = `<div class="card empty">Os insights aparecem depois do primeiro mês fechado de gastos.</div>`; $("#nTopo").textContent = "--"; ["#nSim", "#nAchados", "#nInv"].forEach(x => $(x).innerHTML = ""); return; }
+  const meus = B.tres.filter(t => !t.pago_pelo_pai), pai = B.tres.filter(t => t.pago_pelo_pai);
+  const mediaMeus = soma(meus) / B.n, mediaPai = soma(pai) / B.n, mediaPix = soma(meus.filter(t => t.categoria === "Pix para pessoas")) / B.n;
+  const meses = B.n === 1 ? "no último mês fechado" : `na média dos últimos ${B.n} meses fechados`;
+
+  // resumo
+  const larg = v => Math.min(100, Math.max(0, v / Math.max(sal, mediaMeus, 1) * 100));
+  $("#nResumo").innerHTML = `<div class="card"><h2>Para onde vai seu salário</h2>
+    <div class="insv num">${brl(mediaMeus)}</div><div class="inst">é o que você gasta por mês, ${meses}${sal ? `. Isso é <b>${pct(mediaMeus / sal * 100)}</b> do seu salário` : ""}.</div>
+    <div class="track" style="margin:12px 0 8px"><div class="fill" style="width:${larg(mediaMeus - mediaPix)}%;background:var(--accent)"></div><div class="fill" style="width:${larg(mediaPix)}%;background:${corCat("Pix para pessoas")}"></div></div>
+    <div class="legend" style="flex-wrap:wrap;gap:6px 16px"><span><i style="background:var(--accent)"></i>Compras e contas ${brlK(mediaMeus - mediaPix)}</span><span><i style="background:${corCat("Pix para pessoas")}"></i>Pix para pessoas ${brlK(mediaPix)}</span></div>
+    ${sal ? `<div class="inst" style="margin-top:12px">${sal > mediaMeus ? `Sobrariam cerca de <b>${brl(sal - mediaMeus)}</b> por mês.` : `Você gasta <b>${brl(mediaMeus - sal)}</b> a mais do que o salário por mês.`}${mediaPix > mediaMeus * .2 ? " Os Pix pesam bastante: se parte for repasse, sua conta real é melhor que essa." : ""}</div>` : ""}
+    ${mediaPai > 0 ? `<div class="inst" style="margin-top:8px"><span style="color:var(--pai)">No cartão do seu pai: mais <b>${brl(mediaPai)}</b> por mês.</span></div>` : ""}</div>`;
+
+  // simulador
+  const porCat = {}; for (const t of B.tres) { if (FIXAS.includes(t.categoria)) continue; const o = porCat[t.categoria] ||= { meus: 0, pai: 0 }; o[t.pago_pelo_pai ? "pai" : "meus"] += Number(t.valor_gasto) / B.n; }
+  const linhas = Object.entries(porCat).map(([nome, v]) => ({ nome, ...v, total: v.meus + v.pai })).filter(x => x.total >= 40).sort((a, b) => b.total - a.total);
+  const corte = nome => S.cortes[nome] ?? 20;
+  $("#nSim").innerHTML = linhas.length ? `<div class="card"><h2>Quanto dá para cortar</h2><div class="inst" style="margin-bottom:6px">Arraste e veja o efeito. A base é o seu gasto médio por mês.</div>
+    ${linhas.map((x, i) => `<div class="sim"><div class="top"><span class="name"><span class="dot" style="background:${corCat(x.nome)}"></span>${esc(x.nome)}</span><span class="num sub">${brl(x.total)}</span></div>
+      <input type="range" min="0" max="100" step="10" value="${corte(x.nome)}" data-i="${i}" aria-label="Corte em ${esc(x.nome)}"><div class="simr num" data-r="${i}"></div></div>`).join("")}
+    <div class="simt" id="nSimT"></div></div>` : "";
+  const contas = () => {
+    let eu = 0, dele = 0;
+    linhas.forEach((x, i) => { const c = corte(x.nome) / 100; eu += Math.max(0, x.meus) * c; dele += Math.max(0, x.pai) * c;
+      $(`[data-r="${i}"]`).innerHTML = c ? `Cortar ${pct(c * 100)} economiza <b>${brl(x.total * c)}</b> por mês` : "Sem corte"; });
+    $("#nTopo").textContent = brl(eu);
+    const r = Math.pow(1 + (Number(S.cfg.rentabilidade_anual) || 0) / 100, 1 / 12) - 1, fv = n => r ? eu * (Math.pow(1 + r, n) - 1) / r : eu * n;
+    if (linhas.length) $("#nSimT").innerHTML = `<div class="grid2"><div><div class="sub">Em 1 ano, guardando</div><div class="mini num">${brl(eu * 12)}</div></div><div><div class="sub">Em 5 anos, investindo</div><div class="mini num">${brl(fv(60))}</div></div></div>
+      <div class="sub" style="margin-top:8px">Simulação a ${Number(S.cfg.rentabilidade_anual || 0).toLocaleString("pt-BR")}% ao ano, sem descontar imposto.${dele > 0 ? ` No cartão do seu pai, a economia seria de mais ${brl(dele)} por mês, mas esse dinheiro é dele.` : ""}</div>`;
+  };
+  $$("#nSim input[type=range]").forEach(el => { el.oninput = () => { S.cortes[linhas[el.dataset.i].nome] = Number(el.value); contas(); }; el.onchange = () => { try { localStorage.setItem("cortes", JSON.stringify(S.cortes)); } catch (e) {} }; });
+  contas();
+
+  // achados
+  const A = [];
+  if (!B.temPai) A.push([1e9, cartaoIns("Falta metade da história", "Seus Uber, 99 e iFood estão no Aeternum, e nenhuma fatura dele foi importada. Sem ela, transporte e alimentação aparecem quase zerados aqui.", "", "vá em Cartões e toque em Importar PDF, pelo computador.")]);
+  const ass = B.tres.filter(t => t.categoria === "Assinaturas"), mAss = soma(ass) / B.n;
+  if (mAss >= 50) {
+    const q = {}; ass.forEach(t => { const k = limpo(t.descricao); q[k] = (q[k] || 0) + Number(t.valor_gasto) / B.n; });
+    const top = Object.entries(q).sort((a, b) => b[1] - a[1]), ap = B.d90.filter(t => limpo(t.descricao) === "Apple");
+    A.push([mAss * 1.5, cartaoIns("Assinaturas", `Dá <b>${brl(mAss * 12)}</b> por ano. ${top[0][0] === "Apple" ? `A maior parte é Apple: ${brl(top[0][1])} por mês, em ${ap.length} cobranças nos últimos 90 dias. A Apple não informa ao banco qual app é cada uma.` : `A maior é ${esc(top[0][0])}: ${brl(top[0][1])} por mês.`}`, `${brl(mAss)} por mês`, top[0][0] === "Apple" ? "no iPhone, abra Ajustes, toque no seu nome e em Assinaturas. Cancele o que não usou neste mês." : "cancele o que não usou neste mês.")]);
+  }
+  const tar = B.d90.filter(t => /TARIFA BANCARIA/i.test(t.descricao));
+  if (tar.length) { const v = Number(tar[0].valor_gasto); A.push([v * 4, cartaoIns("Tarifa do banco", `São <b>${brl(v * 12)}</b> por ano só para manter o pacote da conta. O pacote pago é opcional: pelas regras do Banco Central, todo banco tem que oferecer os serviços essenciais sem tarifa.`, `${brl(v)} por mês`, "pergunte ao gerente se seus investimentos dão isenção. Se não derem, peça a troca pelos serviços essenciais e veja antes o que você perde.")]); }
+  // categorias acima do normal
+  const ref = B.h.getDate() >= 20 ? 0 : 1, atual = {}, antes = {};
+  B.gastos(ref).forEach(t => atual[t.categoria] = (atual[t.categoria] || 0) + Number(t.valor_gasto));
+  [1, 2, 3].flatMap(i => B.gastos(ref + i)).forEach(t => antes[t.categoria] = (antes[t.categoria] || 0) + Number(t.valor_gasto) / 3);
+  const subiu = Object.entries(atual).filter(([c]) => !["Pix para pessoas", "Outros", "Saúde e bem-estar"].includes(c)).map(([c, v]) => ({ c, v, a: antes[c] || 0 })).filter(x => x.v - x.a >= 100 && x.v >= x.a * 1.3).sort((a, b) => (b.v - b.a) - (a.v - a.a)).slice(0, 2);
+  for (const x of subiu) { const l = B.gastos(ref).filter(t => t.categoria === x.c), par = soma(l.filter(t => t.total_parcelas > 1));
+    A.push([x.v - x.a, cartaoIns(`${esc(x.c)} acima do normal`, `Foi o total de ${mesNomeCurto(B.m(ref))}, contra média de ${brl(x.a)} nos três meses anteriores.${par > x.v * .3 ? ` Desse valor, ${brl(par)} são parcelas de compras já feitas.` : ""}`, brl(x.v), par > x.v * .6 ? "o gasto já aconteceu. O que resolve agora é não abrir parcela nova nessa categoria até estas acabarem." : "abra Gastos, busque pela categoria e veja quais compras você repetiria.")]); }
+  // parcelas futuras
+  const fut = {}; let nPar = 0;
+  S.tx.filter(t => t.status === "PENDING" && t.eh_gasto && !t.pago_pelo_pai && t.total_parcelas > t.parcela).forEach(t => { nPar++; for (let i = 1; i <= t.total_parcelas - t.parcela; i++) fut[i] = (fut[i] || 0) + Number(t.valor_gasto); });
+  const fs = Object.entries(fut), tf = fs.reduce((a, x) => a + x[1], 0);
+  if (tf >= 100) { const mx = Math.max(...fs.map(x => x[1])), cv = S.contas.map(proxVenc).filter(Boolean).sort()[0], bv = cv ? parseD(cv) : B.h;
+    A.push([tf * .6, cartaoIns("Parcelas já comprometidas", `Faltam pagar ${nPar} compras parceladas do Visa, depois da fatura aberta:${fs.slice(0, 6).map(([i, v]) => `<div class="par"><span>${new Date(bv.getFullYear(), bv.getMonth() + Number(i), 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "")}</span><div class="track"><div class="fill" style="width:${v / mx * 100}%;background:var(--accent)"></div></div><b class="num">${brl(v)}</b></div>`).join("")}`, brl(tf), sal ? `antes de parcelar algo novo, lembre que a fatura seguinte já começa com ${brl(fs[0][1])}, ou ${pct(fs[0][1] / sal * 100)} do seu salário.` : "")]); }
+  // hábitos
+  for (const [tit, nomes, un, uns] of [["Delivery", ["iFood", "99Food"], "pedido", "pedidos"], ["Corridas de app", ["Uber", "99"], "corrida", "corridas"]]) {
+    const l = B.d90.filter(t => nomes.includes(limpo(t.descricao)) && Number(t.valor_gasto) > 0), v = soma(l); if (l.length < 5) continue;
+    const dias = Math.max(28, (parseD(l[0].data) - parseD(l.at(-1).data)) / 864e5 + 1), sem = l.length / (dias / 7), tk = v / l.length, fds = l.filter(t => [0, 5, 6].includes(parseD(t.data).getDay())), pp = l.filter(t => t.pago_pelo_pai).length / l.length;
+    A.push([v / dias * 30, cartaoIns(tit, `São <b>${l.length} ${uns}</b>, cerca de ${sem.toLocaleString("pt-BR", { maximumFractionDigits: 1 })} por semana, com média de ${brl(tk)} cada. De sexta a domingo ficam ${pct(soma(fds) / v * 100)} do valor.${pp > .5 ? ' <span style="color:var(--pai)">A maior parte está no cartão do seu pai.</span>' : ""}`, `${brl(v / dias * 30)} por mês`, `um${un === "corrida" ? "a" : ""} ${un} a menos por semana dá uns ${brl(tk * 52 / 12)} por mês.`)]);
+  }
+  // pix
+  const px = B.d90.filter(t => t.categoria === "Pix para pessoas" && !t.pago_pelo_pai), vp = soma(px);
+  if (vp >= 300) { const q = {}; px.forEach(t => { const k = limpo(t.descricao); q[k] = (q[k] || 0) + Number(t.valor_gasto); }); const top = Object.entries(q).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    A.push([vp / 3, cartaoIns("Pix para pessoas", `Total dos últimos 90 dias. Os maiores:${top.map(([k, v]) => `<div class="par2"><span>${esc(k)}</span><b class="num">${brl(v)}</b></div>`).join("")}`, brl(vp), "em Gastos, toque nos maiores e escolha a categoria real. É o que mais melhora a precisão desta aba.")]); }
+  $("#nAchados").innerHTML = `<div class="secao">Onde olhar primeiro</div>` + (A.sort((a, b) => b[0] - a[0]).map(x => x[1]).join("") || `<div class="card empty">Nada fora do normal por enquanto.</div>`);
+
+  // investimentos
+  const inv = S.inv.filter(v => Number(v.saldo) > 0), tot = inv.reduce((a, v) => a + Number(v.saldo), 0);
+  if (!tot) { $("#nInv").innerHTML = ""; return; }
+  const cls = { FIXED_INCOME: "Renda fixa (CDB, LCA)", MUTUAL_FUND: "Fundos", ETF: "ETFs", EQUITY: "Ações e FIIs" }, g = {};
+  inv.forEach(v => { const k = cls[v.tipo] || "Outros"; g[k] = (g[k] || 0) + Number(v.saldo); });
+  const maior = inv.reduce((a, v) => Number(v.saldo) > Number(a.saldo) ? v : a), D = v => v.dados || {};
+  const rap = inv.filter(v => D(v).resgate_dias != null && D(v).resgate_dias <= 7).reduce((a, v) => a + Number(D(v).disponivel || 0), 0), gm = mediaMeus, preso = inv.reduce((a, v) => a + Number(D(v).em_carencia || 0), 0);
+  const R = (S.cfg.extras || {}).rent12, cores = ["var(--accent)", "#0ea5b7", "#f2a600", "#8a8f98"];
+  let H = `<div class="secao">Seus investimentos</div><div class="card"><h2>Como está dividido</h2><div class="track" style="height:14px;margin:6px 0 10px">${Object.values(g).map((v, i) => `<div class="fill" style="width:${v / tot * 100}%;background:${cores[i % 4]}"></div>`).join("")}</div>
+    ${Object.entries(g).map(([k, v], i) => `<div class="par2"><span><span class="dot" style="display:inline-block;margin-right:8px;background:${cores[i % 4]}"></span>${k}</span><b class="num">${pct(v / tot * 100)} · ${brl(v)}</b></div>`).join("")}
+    <div class="inst" style="margin-top:10px">Sua maior posição é <b>${esc(maior.nome)}</b>, com ${pct(maior.saldo / tot * 100)} do total. CDB e LCA têm garantia do FGC até R$ 250 mil por instituição; fundos e ETFs não têm.</div></div>`;
+  if (rap && gm) H += cartaoIns("Sua reserva", `é o que você consegue resgatar em até uma semana. Cobre <b>${(rap / gm).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} meses</b> dos seus gastos médios. A referência mais usada é de 3 a 6 meses.${preso ? ` Outros ${brl(preso)} estão em carência e não servem para emergência agora.` : ""}`, brl(rap), mediaPai ? `se um dia o cartão do seu pai virar conta sua, a mesma reserva cobre ${(rap / (gm + mediaPai)).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} meses.` : "");
+  if (R) { const p = R.itens.find(x => x.compara), mx = Math.max(R.cdi, ...R.itens.map(x => x.valor)), f2 = v => v.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) + "%";
+    H += `<div class="card"><h2>Rendeu bem?</h2>${[...R.itens, { nome: "CDI", valor: R.cdi, ref: 1 }].map(x => `<div class="par"><span style="width:96px">${esc(x.nome)}</span><div class="track"><div class="fill" style="width:${x.valor / mx * 100}%;background:${x.ref ? "var(--text-3)" : "var(--accent)"}"></div></div><b class="num">${f2(x.valor)}</b></div>`).join("")}
+      <div class="inst" style="margin-top:10px">Rentabilidade bruta de ${esc(R.periodo)}, até ${fmtD(R.data)}. O CDI é a régua da renda fixa.${p ? ` A parte do ${esc(p.nome)} rendeu <b>${pct(p.valor / R.cdi * 100)} do CDI</b>${p.valor < R.cdi ? ", um pouco abaixo da régua. Uma parte é isenta de imposto, então a diferença real é menor" : ""}.` : ""} ETFs de bolsa oscilam e se avaliam em anos, não contra o CDI.</div></div>`; }
+  H += `<div class="card"><h2>O que perguntar ao gerente</h2><ol class="perg"><li>Quanto por cento do CDI pagam o meu CDB e a minha LCA?</li><li>Qual a taxa de administração de cada fundo, e quanto ele rendeu do CDI em 12 e 24 meses?</li><li>Existe opção com o mesmo risco e prazo que renda mais, já descontado o imposto?</li><li>Meus investimentos me isentam da tarifa da conta?</li></ol><div class="sub" style="margin-top:10px">Esta aba explica seus números. Não é recomendação de investimento, e a decisão é sua.</div></div>`;
+  $("#nInv").innerHTML = H;
 }
 
 /* ---------- importar a fatura do Aeternum ---------- */
