@@ -180,6 +180,18 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
 .totbusca{padding:14px 0 8px}
 .redondo:disabled{opacity:.3}
 #gBusca{scroll-margin-top:12px}
+#fAbrir{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-bottom:14px;padding:12px}
+#fAbrir svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#fAbrir.on{background:var(--accent-soft)}
+#fAtivo{margin:0 0 14px}
+#fAtivo .x{font-size:18px;line-height:1;margin-left:4px}
+.ft{font-weight:700;margin:20px 0 8px}
+.ft+.chips{margin:0}
+.flin{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.flin:first-child{border-top:0}
+.flin input{width:21px;height:21px;flex:none;margin:0;accent-color:var(--accent)}
+.flin .l{flex:1;min-width:0;overflow-wrap:anywhere}
+.fpe{display:flex;gap:8px;position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));background:var(--surface);padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-bottom:-12px}
 </style>
 </head>
 <body>
@@ -255,6 +267,8 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
     <div class="seg" id="segQuem">
       <button data-q="todos" class="on">Tudo</button><button data-q="meus">Meus</button><button data-q="pai">Cartão do pai</button>
     </div>
+    <button class="btn sec small" id="fAbrir"><svg viewBox="0 0 24 24"><path d="M4 7h16M7 12h10M10 17h4"/></svg>Filtro avançado</button>
+    <div class="chips hidden" id="fAtivo"></div>
     <div class="soAno hidden"><div class="card" id="aResumo"></div>
       <div class="card"><h2>Mês a mês</h2><div class="sub" style="margin-bottom:8px">Toque em um mês para abrir.</div><div class="chart" id="aChart"></div>
         <div class="legend"><span><i style="background:var(--accent)"></i>Seus</span><span><i style="background:var(--pai)"></i>Cartão do pai</span></div>
@@ -264,6 +278,7 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
       <div id="gCats"></div>
       <div class="legend" id="gLegend"><span><i style="background:var(--text-3)"></i>Seus</span><span><i style="background:var(--text-3);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 2px,transparent 2px 5px)"></i>Cartão do pai</span></div>
     </div>
+    <div class="card"><h2>Por lugar</h2><div class="sub">Toque em um para ver só ele.</div><div id="gLug"></div></div>
     <div class="card soMes">
       <h2>Últimos 6 meses</h2>
       <div class="chart" id="gChart"></div>
@@ -505,7 +520,7 @@ function barrasCategorias(lista, alvo, comOrcamento) {
     const orcTxt = comOrcamento && orc ? `<div class="budget">${x.meus <= orc ? `Restam ${brl(orc - x.meus)} de ${brl(orc)}` : `<span class="neg">Passou ${brl(x.meus - orc)} do orçamento de ${brl(orc)}</span>`} <span class="sub">(só seus gastos)</span></div>` : "";
     return `<div class="cat" data-cat="${esc(x.nome)}"><div class="top"><span class="name"><span class="dot" style="background:${cor}"></span>${esc(x.nome)}</span><span class="num"><b>${brl(x.total)}</b>${x.pai > 0 && x.meus > 0 ? ` <span class="sub">(pai ${brlK(x.pai)})</span>` : x.pai > 0 ? ' <span class="tag pai">pai</span>' : ""}</span></div><div class="track">${segs}</div>${orcTxt}</div>`;
   }).join("") : `<div class="empty">Nenhum gasto neste período.</div>`;
-  $$(".cat", alvo).forEach(el => el.onclick = () => { S.busca = ""; $("#gBusca").value = el.dataset.cat; S.busca = el.dataset.cat; irPara("gastos"); if (alvo.id === "gCats") { renderGastos(); $("#gBusca").scrollIntoView({ block: "start" }); } else periodo("mes"); });
+  $$(".cat", alvo).forEach(el => el.onclick = () => { const c = el.dataset.cat; irPara("gastos"); if (alvo.id !== "gCats") { S.per = "mes"; S.f = filtroVazio(); $$("#segPer button").forEach(x => x.classList.toggle("on", x.dataset.p === "mes")); } mudarFiltro({ cats: [c] }); });
 }
 
 function renderInicio() {
@@ -544,7 +559,8 @@ function renderInicio() {
   barrasCategorias(doMes, $("#hCats"), true);
 }
 
-function filtroQuem(t) { return S.quem === "todos" || (S.quem === "pai" ? t.pago_pelo_pai : !t.pago_pelo_pai); }
+function filtroQuem(t) { return soQuem(t) && passaFiltro(t); }
+function soQuem(t) { return S.quem === "todos" || (S.quem === "pai" ? t.pago_pelo_pai : !t.pago_pelo_pai); }
 function renderGastos() {
   const an = S.per === "ano"; $$(".soAno").forEach(x => x.classList.toggle("hidden", !an)); $$(".soMes").forEach(x => x.classList.toggle("hidden", an));
   if (an) return renderAno();
@@ -554,12 +570,12 @@ function renderGastos() {
   const doMes = txDoMes(S.mes);
   const gastos = doMes.filter(t => t.eh_gasto && filtroQuem(t));
   $("#gTotal").textContent = brl(gastos.reduce((a, t) => a + Number(t.valor_gasto), 0));
-  barrasCategorias(gastos, $("#gCats"), S.quem !== "pai");
+  barrasCategorias(gastos, $("#gCats"), S.quem !== "pai" && !temFiltro()); renderFiltro(gastos); if (temFiltro()) $("#gRotulo").textContent = `${nomeFiltro()} em ${S.mes.toLocaleDateString("pt-BR", { month: "long" })}`;
   $("#gLegend").classList.toggle("hidden", S.quem !== "todos");
   renderGraficoMensal();
 
   const q = S.busca.trim().toLowerCase();
-  const lista = doMes.filter(t => filtroQuem(t) && (!q || (t.descricao || "").toLowerCase().includes(q) || (t.categoria || "").toLowerCase() === q || (t.categoria || "").toLowerCase().includes(q)));
+  const lista = doMes.filter(t => filtroQuem(t) && (!q || (t.descricao || "").toLowerCase().includes(q) || lugar(t).toLowerCase().includes(q) || (t.categoria || "").toLowerCase() === q || (t.categoria || "").toLowerCase().includes(q)));
   let html = "", dia = "";
   for (const t of lista) {
     if (t.data !== dia) { dia = t.data; html += `<div class="day">${parseD(t.data).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short" })}</div>`; }
@@ -773,7 +789,7 @@ function renderAno() {
   $("#gTotal").textContent = brl(tot);
   const M = Array.from({ length: 12 }, () => ({ meus: 0, pai: 0 })), cat = {};
   for (const t of gastos) { const i = +t.data.slice(5, 7) - 1, v = Number(t.valor_gasto); M[i][t.pago_pelo_pai ? "pai" : "meus"] += v; (cat[t.categoria] ||= Array(12).fill(0))[i] += v; }
-  const T = M.map(x => x.meus + x.pai), com = T.filter(v => v > 0).length || 1, mx = T.indexOf(Math.max(...T)), pai = soma(gastos.filter(t => t.pago_pelo_pai));
+  const T = M.map(x => x.meus + x.pai), com = new Set(tudo.filter(t => t.eh_gasto && soQuem(t)).map(t => t.data.slice(0, 7))).size || 1, mx = T.indexOf(Math.max(...T)), pai = soma(gastos.filter(t => t.pago_pelo_pai));
   // avisos do que falta para o ano ficar completo
   const contasPai = S.contas.filter(c => importado(c)), tem = new Set(S.faturas.filter(f => contasPai.some(c => c.id === f.conta_id)).map(f => (f.dados || {}).mes));
   const falta = []; if (contasPai.length && S.quem !== "meus") for (let i = 0; i <= ate; i++) if (!(ano === h.getFullYear() && i === ate && h.getDate() < 6) && !tem.has(`${ano}-${String(i + 1).padStart(2, "0")}`)) falta.push(i);
@@ -790,11 +806,11 @@ function renderAno() {
   $$("#aChart g.b").forEach(g => g.onclick = () => { if (+g.dataset.i > ate) return; S.mes = new Date(ano, +g.dataset.i, 1); periodo("mes"); });
   const cats = Object.entries(cat).map(([n, v]) => [n, v, v.reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]), cel = v => S.oculto ? "••" : v ? Math.round(v).toLocaleString("pt-BR") : "–", ms = [...Array(ate + 1).keys()];
   $("#aTabela").innerHTML = `<table class="t num larga"><tr><th>Em reais</th>${ms.map(i => `<th>${mesAbr(ano, i)}</th>`).join("")}<th>Ano</th></tr>${cats.map(([n, v, s]) => `<tr><td>${esc(n)}</td>${ms.map(i => `<td>${cel(v[i])}</td>`).join("")}<td><b>${cel(s)}</b></td></tr>`).join("")}<tr><td><b>Total</b></td>${ms.map(i => `<td><b>${cel(T[i])}</b></td>`).join("")}<td><b>${cel(tot)}</b></td></tr></table>`;
-  barrasCategorias(gastos, $("#gCats"), false);
+  barrasCategorias(gastos, $("#gCats"), false); renderFiltro(gastos); if (temFiltro()) $("#gRotulo").textContent = `${nomeFiltro()} em ${ano}`;
   $("#gLegend").classList.toggle("hidden", S.quem !== "todos");
   // lista: busca no ano inteiro ou as maiores compras
   const q = S.busca.trim().toLowerCase(), el = $("#gLista");
-  if (q) { const l = tudo.filter(t => filtroQuem(t) && ((t.descricao || "").toLowerCase().includes(q) || (t.categoria || "").toLowerCase().includes(q))), g = l.filter(t => t.eh_gasto);
+  if (q || temFiltro()) { const l = tudo.filter(t => filtroQuem(t) && (!q || (t.descricao || "").toLowerCase().includes(q) || lugar(t).toLowerCase().includes(q) || (t.categoria || "").toLowerCase().includes(q))), g = l.filter(t => t.eh_gasto);
     el.innerHTML = l.length ? `<div class="totbusca"><span class="sub">${g.length} ${g.length === 1 ? "gasto" : "gastos"} em ${ano}</span><div class="mini num">${brl(soma(g))}</div></div>${l.slice(0, 200).map(t => linhaTx(t, 1)).join("")}${l.length > 200 ? `<div class="empty">Mostrando os 200 mais recentes.</div>` : ""}` : `<div class="empty">Nenhuma transação para essa busca.</div>`;
   } else el.innerHTML = `<h2 style="margin-top:14px">Maiores gastos do ano</h2>` + ([...gastos].sort((a, b) => b.valor_gasto - a.valor_gasto).slice(0, 10).map(t => linhaTx(t, 1)).join("") || `<div class="empty">Nenhum gasto neste ano.</div>`);
   $$(".tx", el).forEach(x => x.onclick = () => abrirTx(x.dataset.id));
@@ -803,9 +819,11 @@ function periodo(p) { S.per = p; $$("#segPer button").forEach(x => x.classList.t
 $$("#segPer button").forEach(b => b.onclick = () => { if (b.dataset.p === "ano") S.ano = S.mes.getFullYear(); periodo(b.dataset.p); });
 
 /* ---------- insights ---------- */
-const GRUPOS = [[/APPLE\.?COM/i, "Apple"], [/^UBER|UBERRIDES/i, "Uber"], [/99 ?FOOD/i, "99Food"], [/^99( |$|\*|APP|POP)/i, "99"], [/^IFD|IFOOD/i, "iFood"], [/SEPHORA/i, "Sephora"], [/HERING/i, "Hering"], [/ZARA/i, "Zara"], [/SHEIN/i, "Shein"], [/GOOGLE/i, "Google"], [/CANVA/i, "Canva"]];
+const GRUPOS = [[/APPLE ?\.?COM/i, "Apple"], [/^UBER|UBER ?RIDES/i, "Uber"], [/99 ?FOOD/i, "99Food"], [/^99( |$|\*|APP|POP)/i, "99"], [/DROGARIA ARAUJO|^ARAUJO (LOJA|ONLINE)/i, "Drogaria Araujo"], [/DROGARIA|FARMACIA|DROGASIL/i, "Outras farmácias"], [/^IFD|IFOOD/i, "iFood"],
+  [/SEPHORA/i, "Sephora"], [/HERING/i, "Hering"], [/ZARA/i, "Zara"], [/SHEIN/i, "Shein"], [/GOOGLE/i, "Google"], [/CANVA/i, "Canva"], [/HBO ?MAX/i, "HBO Max"], [/WELLHUB/i, "Wellhub"], [/AMAZON/i, "Amazon"], [/CINEMARK/i, "Cinemark"], [/^PUMA/i, "Puma"], [/SCHUTZ/i, "Schutz"], [/AZUL LINHAS/i, "Azul"], [/AIRBNB/i, "Airbnb"], [/SYMPLA/i, "Sympla"], [/^GRUPO MADERO/i, "Madero"], [/KOPENHAGEN/i, "Kopenhagen"],
+  [/MERITISS/i, "Restaurante Meritíssimo"], [/SHPP|SHOPEE/i, "Shopee"], [/TIKTOK|BYTEDANCE/i, "TikTok Shop"], [/LOVI PREMIUM/i, "Lovi"], [/BACIO DI LATTE/i, "Bacio di Latte"], [/SOL E NEVE/i, "Sorveteria Sol e Neve"], [/LOCCITANE/i, "L'Occitane"], [/^LEVIS/i, "Levi's"], [/STANLEY/i, "Stanley"], [/LETTERBOXD/i, "Letterboxd"], [/TARIFA BANCARIA/i, "Tarifa do Bradesco"], [/\bIOF\b/i, "IOF"]];
 const limpo = d => { const g = GRUPOS.find(([r]) => r.test(d || "")); if (g) return g[1];
-  return String(d || "").replace(/ - DOCTO.*$/, "").replace(/\s+\d\d\/\d\d$/, "").replace(/^PIX (ENVIADO|QR CODE \w+) - DES:?\s*/, "").trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); };
+  return String(d || "").replace(/ - DOCTO.*$/, "").replace(/\s+\d\d\/\d\d$/, "").replace(/^PIX (ENVIADO|QR CODE \w+) - DES:?\s*/, "").replace(/^(PG|MP|EBN|EC|HTM|MEP|DL|DM|VINDI)\s*\*\s*/i, "").replace(/^\d{2}\.\d{3}\.\d{3}\s+/, "").trim().toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()); };
 const FIXAS = ["Pix para pessoas", "Saúde e bem-estar", "Outros", "Tarifas e impostos"]; // fora do simulador
 S.cortes = {}; try { S.cortes = JSON.parse(localStorage.getItem("cortes") || "{}") || {}; } catch (e) {}
 const soma = l => l.reduce((a, t) => a + Number(t.valor_gasto), 0);
@@ -913,6 +931,62 @@ function renderInsights() {
   H += `<div class="card"><h2>O que perguntar ao gerente</h2><ol class="perg"><li>Quanto por cento do CDI pagam o meu CDB e a minha LCA?</li><li>Qual a taxa de administração de cada fundo, e quanto ele rendeu do CDI em 12 e 24 meses?</li><li>Existe opção com o mesmo risco e prazo que renda mais, já descontado o imposto?</li><li>Meus investimentos me isentam da tarifa da conta?</li></ol><div class="sub" style="margin-top:10px">Esta aba explica seus números. Não é recomendação de investimento, e a decisão é sua.</div></div>`;
   $("#nInv").innerHTML = H;
 }
+
+/* ---------- filtro avançado ---------- */
+const _lug = new Map(), lugar = t => { const d = t.descricao || "Sem nome"; if (!_lug.has(d)) _lug.set(d, limpo(d) || d); return _lug.get(d); };
+const ATALHOS = [["Uber + 99", ["Uber", "99"]], ["Delivery", ["iFood", "99Food"]], ["Farmácia", ["Drogaria Araujo", "Outras farmácias"]], ["Sephora", ["Sephora"]], ["Apple", ["Apple"]]];
+const filtroVazio = () => ({ cats: [], lugares: [], min: null, max: null });
+S.f = filtroVazio();
+const temFiltro = (f = S.f) => f.cats.length || f.lugares.length || f.min !== null || f.max !== null;
+const passaFiltro = (t, f = S.f) => !temFiltro(f) || (t.eh_gasto && (!f.cats.length || f.cats.includes(t.categoria)) && (!f.lugares.length || f.lugares.includes(lugar(t))) && (f.min === null || Number(t.valor) >= f.min) && (f.max === null || Number(t.valor) <= f.max));
+const nomeLugares = l => { const a = ATALHOS.find(([, x]) => x.length === l.length && x.every(y => l.includes(y))); return a ? a[0] : l.length > 2 ? `${l[0]} e mais ${l.length - 1}` : l.join(" + "); };
+const nomeFiltro = (f = S.f) => [f.lugares.length && nomeLugares(f.lugares), f.cats.length && (f.cats.length > 2 ? `${f.cats[0]} e mais ${f.cats.length - 1}` : f.cats.join(" + ")), f.min !== null && `a partir de ${brl(f.min)}`, f.max !== null && `até ${brl(f.max)}`].filter(Boolean).join(", ");
+const doPeriodo = () => S.per === "ano" ? S.tx.filter(t => +t.data.slice(0, 4) === S.ano) : txDoMes(S.mes);
+function somaPorLugar(lista) { const o = {}; for (const t of lista) { const x = o[lugar(t)] ||= { n: 0, v: 0, pai: 0 }; const v = Number(t.valor_gasto); x.n++; x.v += v; if (t.pago_pelo_pai) x.pai += v; } return Object.entries(o).map(([nome, x]) => ({ nome, ...x })).sort((a, b) => b.v - a.v); }
+function mudarFiltro(p) { S.f = { ...S.f, ...p }; S.busca = ""; $("#gBusca").value = ""; renderGastos(); }
+function renderFiltro(gastos) {
+  const tem = temFiltro(), at = $("#fAtivo"); $("#fAbrir").classList.toggle("on", !!tem); at.classList.toggle("hidden", !tem);
+  if (tem) {
+    const f = S.f, ch = []; if (f.lugares.length) ch.push([nomeLugares(f.lugares), { lugares: [] }]); f.cats.forEach(c => ch.push([c, { cats: f.cats.filter(x => x !== c) }]));
+    if (f.min !== null) ch.push([`A partir de ${brl(f.min)}`, { min: null }]); if (f.max !== null) ch.push([`Até ${brl(f.max)}`, { max: null }]);
+    at.innerHTML = ch.map(([n], i) => `<button class="chip on" data-i="${i}" aria-label="Tirar filtro ${esc(n)}">${esc(n)}<span class="x">×</span></button>`).join("") + (ch.length > 1 ? `<button class="chip" id="fZerar">Limpar tudo</button>` : "");
+    $$("[data-i]", at).forEach(b => b.onclick = () => mudarFiltro(ch[+b.dataset.i][1])); if ($("#fZerar")) $("#fZerar").onclick = () => mudarFiltro(filtroVazio());
+  }
+  // por lugar
+  const l = somaPorLugar(gastos).filter(x => x.v > 0), mx = Math.max(1, ...l.map(x => x.v)), n = S.maisLug ? 40 : 8;
+  $("#gLug").innerHTML = l.length ? l.slice(0, n).map((x, i) => `<div class="cat" data-i="${i}"><div class="top"><span class="name">${esc(x.nome)} <span class="sub">${x.n}x</span></span><span class="num"><b>${brl(x.v)}</b></span></div><div class="track"><div class="fill" style="width:${(x.v - x.pai) / mx * 100}%;background:var(--accent)"></div>${x.pai > 0 ? `<div class="fill" style="width:${x.pai / mx * 100}%;background:var(--pai)"></div>` : ""}</div></div>`).join("") + (l.length > 8 ? `<button class="btn sec small" id="lugMais" style="margin-top:12px">${S.maisLug ? "Ver menos" : `Ver mais ${Math.min(l.length, 40) - 8}`}</button>` : "") : `<div class="empty">Nenhum gasto neste período.</div>`;
+  $$("#gLug .cat").forEach(e => e.onclick = () => mudarFiltro({ lugares: [l[+e.dataset.i].nome] })); if ($("#lugMais")) $("#lugMais").onclick = () => { S.maisLug = !S.maisLug; renderGastos(); };
+}
+function abrirFiltro() {
+  let f = { ...S.f, cats: [...S.f.cats], lugares: [...S.f.lugares] }, q = "";
+  const base = doPeriodo().filter(t => t.eh_gasto && soQuem(t)), quando = S.per === "ano" ? `em ${S.ano}` : `em ${S.mes.toLocaleDateString("pt-BR", { month: "long" })}`, tem = new Set(base.map(lugar)), cats = S.cats.filter(c => c.conta_como_gasto !== false);
+  abrirSheet(`<h3>Filtrar gastos</h3><div class="sub">${esc(quando[0].toUpperCase() + quando.slice(1))}</div>
+    <div class="ft">Atalhos</div><div class="chips" id="fAt"></div>
+    <div class="ft">Categoria</div><div class="chips" id="fCat"></div>
+    <div class="ft">Lugar</div><input class="search" id="fQ" placeholder="Procurar lugar" style="margin-bottom:4px"><div id="fLug"></div>
+    <div class="ft">Valor de cada compra</div><div class="grid2"><label class="field"><span>De</span><input id="fMin" inputmode="decimal" placeholder="0" value="${f.min ?? ""}"></label><label class="field"><span>Até</span><input id="fMax" inputmode="decimal" placeholder="Sem limite" value="${f.max ?? ""}"></label></div>
+    <div class="fpe"><button class="btn sec" id="fLimpar">Limpar</button><button class="btn" id="fVer" style="flex:1"></button></div>`);
+  const alterna = (l, x) => l.includes(x) ? l.filter(y => y !== x) : [...l, x];
+  const num = s => { s = s.trim().replace(/[R$\s]/g, ""); if (!s) return null; const v = Number(s.includes(",") ? s.replace(/\./g, "").replace(",", ".") : s); return isFinite(v) && v >= 0 ? v : null; };
+  const pinta = () => {
+    const ats = ATALHOS.filter(([, l]) => l.some(x => tem.has(x)));
+    $("#fAt").innerHTML = ats.map(([n, l], i) => `<button class="chip ${l.length === f.lugares.length && l.every(x => f.lugares.includes(x)) ? "on" : ""}" data-i="${i}">${n}</button>`).join("") || `<span class="sub">Nenhum neste período.</span>`;
+    $$("#fAt .chip").forEach(b => b.onclick = () => { const l = ats[+b.dataset.i][1]; f.lugares = b.classList.contains("on") ? [] : [...l]; f.cats = []; pinta(); });
+    $("#fCat").innerHTML = cats.map((c, i) => `<button class="chip ${f.cats.includes(c.nome) ? "on" : ""}" data-i="${i}"><span class="dot" style="background:${c.cor}"></span>${esc(c.nome)}</button>`).join("");
+    $$("#fCat .chip").forEach(b => b.onclick = () => { f.cats = alterna(f.cats, cats[+b.dataset.i].nome); pinta(); });
+    const todos = somaPorLugar(base.filter(t => !f.cats.length || f.cats.includes(t.categoria))), k = q.trim().toLowerCase();
+    const marc = f.lugares.map(n => todos.find(x => x.nome === n) || { nome: n, n: 0, v: 0 }), l = k ? todos.filter(x => x.nome.toLowerCase().includes(k)).slice(0, 30) : [...marc, ...todos.filter(x => !f.lugares.includes(x.nome)).slice(0, 8)];
+    $("#fLug").innerHTML = l.map((x, i) => `<label class="flin"><input type="checkbox" data-i="${i}" ${f.lugares.includes(x.nome) ? "checked" : ""}><span class="l">${esc(x.nome)} <span class="sub">${x.n}x</span></span><b class="num">${brl(x.v)}</b></label>`).join("") || `<div class="empty">Nenhum lugar com esse nome${f.cats.length ? " nas categorias marcadas" : ""}.</div>`;
+    $$("#fLug input").forEach(c => c.onchange = () => { f.lugares = alterna(f.lugares, l[+c.dataset.i].nome); pinta(); });
+    total();
+  };
+  const total = () => { f.min = num($("#fMin").value); f.max = num($("#fMax").value); const g = base.filter(t => passaFiltro(t, f)); $("#fVer").textContent = `Ver ${g.length} ${g.length === 1 ? "gasto" : "gastos"}: ${brl(soma(g))}`; };
+  $("#fQ").oninput = e => { q = e.target.value; pinta(); }; $("#fMin").oninput = $("#fMax").oninput = total;
+  $("#fLimpar").onclick = () => { f = filtroVazio(); q = $("#fQ").value = $("#fMin").value = $("#fMax").value = ""; pinta(); };
+  $("#fVer").onclick = () => { fecharSheet(); mudarFiltro(f); window.scrollTo(0, 0); };
+  pinta();
+}
+$("#fAbrir").onclick = abrirFiltro;
 
 /* ---------- importar a fatura do Aeternum ---------- */
 const mesRef = s => { const [y, m] = s.split("-").map(Number); return new Date(y, m - 1, 1); };
