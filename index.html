@@ -534,7 +534,7 @@ function renderInicio() {
   const cartoes = S.contas.filter(c => c.tipo === "CREDIT");
   $("#hFaturas").innerHTML = cartoes.length ? cartoes.map(c => {
     const venc = proxVenc(c);
-    return `<div class="row"><div class="l"><b>${esc(c.apelido || c.nome)} ${c.pago_pelo_pai ? '<span class="tag pai">pago pelo pai</span>' : ""}</b><small class="sub">${importado(c) ? "Fatura de " + mesCurto(importado(c)) : venc ? "Vence " + fmtD(venc) : "Vencimento não informado"}</small></div><div class="r num"><b>${brl(faturaAtual(c))}</b></div></div>`;
+    return `<div class="row"><div class="l"><b>${esc(c.apelido || c.nome)} ${c.pago_pelo_pai ? '<span class="tag pai">pago pelo pai</span>' : ""}</b><small class="sub">${importado(c) ? `Fatura de ${mesRef(importado(c)).toLocaleDateString("pt-BR", { month: "long" })}, vencimento ${fmtD(importado(c) + "-" + VENC_PAI)}` : venc ? "Vence " + fmtD(venc) : "Vencimento não informado"}</small></div><div class="r num"><b>${brl(faturaAtual(c))}</b></div></div>`;
   }).join("") : `<div class="empty">Nenhum cartão conectado.</div>`;
 
   const doMes = txDoMes(new Date(new Date().getFullYear(), new Date().getMonth(), 1)).filter(t => t.eh_gasto);
@@ -644,7 +644,7 @@ function renderCartoes() {
     const lim = Number(dc.creditLimit) || 0, disp = Number(dc.availableCreditLimit) || 0;
     const usoPct = lim ? Math.min(100, (lim - disp) / lim * 100) : 0;
     return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:start;gap:8px"><div><div class="nomecartao">${esc(c.apelido || c.nome)}</div><div class="sub">${esc(c.nome)}${c.numero ? " · final " + esc(String(c.numero).slice(-4)) : ""}</div>${c.pago_pelo_pai ? '<span class="tag pai" style="margin-top:6px">pago pelo pai</span>' : ""}</div><button class="btn sec small" data-editar="${esc(c.id)}" aria-label="Editar ${esc(c.apelido || c.nome)}">Editar</button></div>
-      <div class="grid2" style="margin:14px 0 6px"><div><div class="sub">${importado(c) ? "Última fatura" : "Fatura atual"}</div><div class="mini num">${brl(faturaAtual(c))}</div></div>${importado(c) ? `<div><div class="sub">Mês</div><div class="mini">${mesRef(importado(c)).toLocaleDateString("pt-BR", { month: "short", year: "numeric" }).replace(".", "")}</div></div></div>` : `<div><div class="sub">Vencimento</div><div class="mini">${fmtD(proxVenc(c))}</div>${dc.balanceCloseDate ? `<div class="sub">Fecha ${fmtD(dc.balanceCloseDate)}</div>` : ""}</div></div>`}
+      <div class="grid2" style="margin:14px 0 6px"><div><div class="sub">${importado(c) ? "Última fatura" : "Fatura atual"}</div><div class="mini num">${brl(faturaAtual(c))}</div></div>${importado(c) ? `<div><div class="sub">Vencimento</div><div class="mini">${fmtD(importado(c) + "-" + VENC_PAI)}</div></div></div>` : `<div><div class="sub">Vencimento</div><div class="mini">${fmtD(proxVenc(c))}</div>${dc.balanceCloseDate ? `<div class="sub">Fecha ${fmtD(dc.balanceCloseDate)}</div>` : ""}</div></div>`}
       ${lim ? `<div class="sub" style="margin:8px 0 4px">Limite: ${brl(disp)} disponível de ${brl(lim)}</div><div class="track"><div class="fill" style="width:${usoPct}%;background:${c.pago_pelo_pai ? "var(--pai)" : "var(--accent)"}"></div></div>` : ""}
       ${fats.length ? `<details><summary>Faturas anteriores</summary>${fats.map(f => `<div class="row"><div class="l">${(f.dados || {}).mes ? mesCurto(f.dados.mes) : "Venc. " + fmtD(f.vencimento)}</div><div class="r num">${brl(f.valor)}</div></div>`).join("")}</details>` : ""}
     </div>`;
@@ -776,7 +776,7 @@ function renderAno() {
   const T = M.map(x => x.meus + x.pai), com = T.filter(v => v > 0).length || 1, mx = T.indexOf(Math.max(...T)), pai = soma(gastos.filter(t => t.pago_pelo_pai));
   // avisos do que falta para o ano ficar completo
   const contasPai = S.contas.filter(c => importado(c)), tem = new Set(S.faturas.filter(f => contasPai.some(c => c.id === f.conta_id)).map(f => (f.dados || {}).mes));
-  const falta = []; if (contasPai.length && S.quem !== "meus") for (let i = 0; i <= ate; i++) if (!tem.has(`${ano}-${String(i + 1).padStart(2, "0")}`)) falta.push(i);
+  const falta = []; if (contasPai.length && S.quem !== "meus") for (let i = 0; i <= ate; i++) if (!(ano === h.getFullYear() && i === ate && h.getDate() < 6) && !tem.has(`${ano}-${String(i + 1).padStart(2, "0")}`)) falta.push(i);
   const seguidos = falta.length > 2 && falta.at(-1) - falta[0] === falta.length - 1;
   const listaFalta = seguidos ? `${mesAbr(ano, falta[0])} a ${mesAbr(ano, falta.at(-1))}` : falta.map(i => mesAbr(ano, i)).join(", ");
   const prim = S.tx.length ? S.tx.at(-1).data : "", parcial = prim.slice(0, 4) === String(ano) && prim.slice(5) > "01-05";
@@ -917,6 +917,7 @@ function renderInsights() {
 /* ---------- importar a fatura do Aeternum ---------- */
 const mesRef = s => { const [y, m] = s.split("-").map(Number); return new Date(y, m - 1, 1); };
 const mesCurto = s => mesRef(s).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+const VENC_PAI = 15; // o Aeternum vence sempre no dia 15
 const importado = c => (c.dados_credito || {}).fatura_mes;
 $("#impBtn").onclick = () => $("#impArq").click();
 $("#impArq").onchange = async e => {
@@ -934,7 +935,8 @@ $("#impArq").onchange = async e => {
   }
 };
 function conferirFatura(r) {
-  const sug = `${r.ultima.getFullYear()}-${String(r.ultima.getMonth() + 1).padStart(2, "0")}`;
+  const pv = new Date(r.ultima); pv.setDate(pv.getDate() + 10); if (pv.getDate() > VENC_PAI) pv.setMonth(pv.getMonth() + 1, 1);
+  const sug = ymd(pv).slice(0, 7);
   const real = c => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   if (!r.confere) {
     abrirSheet(`<h3>Os valores não bateram</h3><p style="margin:8px 0 18px">Li ${r.itens.length} lançamentos que somam ${real(r.soma)}, mas a fatura diz ${r.total === null ? "um total que não consegui ler" : real(r.total)}. Não salvei nada, para não gravar valor errado. Baixe o PDF de novo no app do Bradesco e tente outra vez.</p><button class="btn" id="impOk" style="width:100%">Entendi</button>`);
@@ -943,7 +945,7 @@ function conferirFatura(r) {
   const lim = new Date(r.ultima); lim.setDate(lim.getDate() - 40);
   const antigas = r.itens.filter(x => x.data < lim).length;
   abrirSheet(`<h3>${real(r.total)}</h3><div class="sub">Cartão final ${esc(r.final)} · ${r.itens.length} lançamentos · a soma bate com o total</div>
-    <label class="field" style="margin-top:18px"><span>Mês desta fatura</span><input type="month" id="impMes" value="${sug}"></label>
+    <label class="field" style="margin-top:18px"><span>Mês do vencimento (dia 15)</span><input type="month" id="impMes" value="${sug}"></label>
     ${antigas ? `<p class="sub" style="margin-bottom:14px">${antigas} ${antigas > 1 ? "compras antigas (provavelmente parceladas) vão" : "compra antiga (provavelmente parcelada) vai"} contar no fim desta fatura, e não no mês da compra.</p>` : ""}
     <p class="sub" style="margin-bottom:18px">Entra nos gastos por categoria e fica fora do que sobra do seu salário.</p>
     <button class="btn" id="impSalvar" style="width:100%">Salvar fatura</button>`);
@@ -973,7 +975,7 @@ async function salvarFatura(r, mes, lim) {
   await ok(sb.from("transacoes").upsert(linhas, { onConflict: "id" }));
   const ids = new Set(linhas.map(l => l.id)), sobra = antes.map(t => t.id).filter(i => i.startsWith(fat + "|") && !ids.has(i));
   for (let i = 0; i < sobra.length; i += 50) await ok(sb.from("transacoes").delete().in("id", sobra.slice(i, i + 50)));
-  await ok(sb.from("faturas").upsert({ id: fat, conta_id: conta, valor: r.total / 100, dados: { mes, importada_em: new Date().toISOString() } }, { onConflict: "id" }));
+  await ok(sb.from("faturas").upsert({ id: fat, conta_id: conta, valor: r.total / 100, vencimento: `${mes}-${VENC_PAI}`, dados: { mes, importada_em: new Date().toISOString() } }, { onConflict: "id" }));
   if (atual && (!importado(atual) || mes >= importado(atual))) await ok(sb.from("contas").update({ saldo: r.total / 100, dados_credito: { fatura_mes: mes }, atualizado_em: new Date().toISOString() }).eq("id", conta));
   return null;
 }
