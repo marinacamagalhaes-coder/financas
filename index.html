@@ -173,6 +173,13 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
 .par2 b{white-space:nowrap}
 .perg{padding-left:20px;line-height:1.45}
 .perg li{margin-bottom:8px}
+.rolar{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.larga{width:auto;min-width:100%;font-size:13px}
+.larga td,.larga th{white-space:nowrap;padding:7px 8px!important}
+.larga td:first-child,.larga th:first-child{position:sticky;left:0;background:var(--surface)}
+.totbusca{padding:14px 0 8px}
+.redondo:disabled{opacity:.3}
+#gBusca{scroll-margin-top:12px}
 </style>
 </head>
 <body>
@@ -243,16 +250,21 @@ details summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:8px 0 
 
   <!-- GASTOS -->
   <section data-tab="gastos" class="hidden">
+    <div class="seg" id="segPer"><button data-p="mes" class="on">Mês</button><button data-p="ano">Ano</button></div>
     <div class="monthnav"><button class="redondo" id="mPrev" aria-label="Mês anterior"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="mLabel"></b><button class="redondo" id="mNext" aria-label="Próximo mês"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
     <div class="seg" id="segQuem">
       <button data-q="todos" class="on">Tudo</button><button data-q="meus">Meus</button><button data-q="pai">Cartão do pai</button>
     </div>
+    <div class="soAno hidden"><div class="card" id="aResumo"></div>
+      <div class="card"><h2>Mês a mês</h2><div class="sub" style="margin-bottom:8px">Toque em um mês para abrir.</div><div class="chart" id="aChart"></div>
+        <div class="legend"><span><i style="background:var(--accent)"></i>Seus</span><span><i style="background:var(--pai)"></i>Cartão do pai</span></div>
+        <details><summary>Ver categorias por mês</summary><div class="rolar" id="aTabela"></div></details></div></div>
     <div class="card">
       <h2>Por categoria</h2>
       <div id="gCats"></div>
       <div class="legend" id="gLegend"><span><i style="background:var(--text-3)"></i>Seus</span><span><i style="background:var(--text-3);background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.55) 0 2px,transparent 2px 5px)"></i>Cartão do pai</span></div>
     </div>
-    <div class="card">
+    <div class="card soMes">
       <h2>Últimos 6 meses</h2>
       <div class="chart" id="gChart"></div>
       <details><summary>Ver em tabela</summary><table class="t num" id="gTabela"></table></details>
@@ -344,7 +356,7 @@ const fmtD = s => s ? parseD(s).toLocaleDateString("pt-BR", { day: "2-digit", mo
 const mesNome = d => { const t = d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }); return t.charAt(0).toUpperCase() + t.slice(1); };
 const toast = (m, ms = 2600) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), ms); };
 
-const S = { contas: [], tx: [], cats: [], regras: [], cfg: {}, itens: [], faturas: [], inv: [], invHist: [], log: null, mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1), quem: "todos", busca: "", oculto: false };
+const S = { contas: [], tx: [], cats: [], regras: [], cfg: {}, itens: [], faturas: [], inv: [], invHist: [], log: null, mes: new Date(new Date().getFullYear(), new Date().getMonth(), 1), per: "mes", ano: new Date().getFullYear(), quem: "todos", busca: "", oculto: false };
 try { S.oculto = localStorage.getItem("ocultar") === "1"; } catch (e) {}
 
 const OLHO = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>';
@@ -392,7 +404,7 @@ async function todas(query) { // pagina além de 1000 linhas
   return out;
 }
 async function carregar() {
-  const desde = new Date(); desde.setMonth(desde.getMonth() - 13); desde.setDate(1);
+  const desde = new Date(); desde.setFullYear(desde.getFullYear() - 1, 0, 1);
   try {
     const [contas, cats, regras, cfg, itens, faturas, inv, invHist, log, tx] = await Promise.all([
       sb.from("contas").select("*").order("tipo"),
@@ -492,8 +504,8 @@ function barrasCategorias(lista, alvo, comOrcamento) {
     const segs = [x.meus > 0 && `<div class="fill" style="width:${x.meus / max * 100}%;background:${cor}"></div>`, x.pai > 0 && `<div class="fill pai" style="width:${x.pai / max * 100}%;background-color:${cor}"></div>`].filter(Boolean).join("");
     const orcTxt = comOrcamento && orc ? `<div class="budget">${x.meus <= orc ? `Restam ${brl(orc - x.meus)} de ${brl(orc)}` : `<span class="neg">Passou ${brl(x.meus - orc)} do orçamento de ${brl(orc)}</span>`} <span class="sub">(só seus gastos)</span></div>` : "";
     return `<div class="cat" data-cat="${esc(x.nome)}"><div class="top"><span class="name"><span class="dot" style="background:${cor}"></span>${esc(x.nome)}</span><span class="num"><b>${brl(x.total)}</b>${x.pai > 0 && x.meus > 0 ? ` <span class="sub">(pai ${brlK(x.pai)})</span>` : x.pai > 0 ? ' <span class="tag pai">pai</span>' : ""}</span></div><div class="track">${segs}</div>${orcTxt}</div>`;
-  }).join("") : `<div class="empty">Nenhum gasto neste mês.</div>`;
-  $$(".cat", alvo).forEach(el => el.onclick = () => { S.busca = ""; $("#gBusca").value = el.dataset.cat; S.busca = el.dataset.cat; irPara("gastos"); renderGastos(); });
+  }).join("") : `<div class="empty">Nenhum gasto neste período.</div>`;
+  $$(".cat", alvo).forEach(el => el.onclick = () => { S.busca = ""; $("#gBusca").value = el.dataset.cat; S.busca = el.dataset.cat; irPara("gastos"); if (alvo.id === "gCats") { renderGastos(); $("#gBusca").scrollIntoView({ block: "start" }); } else periodo("mes"); });
 }
 
 function renderInicio() {
@@ -534,6 +546,9 @@ function renderInicio() {
 
 function filtroQuem(t) { return S.quem === "todos" || (S.quem === "pai" ? t.pago_pelo_pai : !t.pago_pelo_pai); }
 function renderGastos() {
+  const an = S.per === "ano"; $$(".soAno").forEach(x => x.classList.toggle("hidden", !an)); $$(".soMes").forEach(x => x.classList.toggle("hidden", an));
+  if (an) return renderAno();
+  $("#mPrev").disabled = $("#mNext").disabled = false;
   $("#mLabel").textContent = mesNome(S.mes);
   $("#gRotulo").textContent = { todos: "Total gasto", meus: "Seus gastos", pai: "Cartão do pai" }[S.quem] + " em " + S.mes.toLocaleDateString("pt-BR", { month: "long" });
   const doMes = txDoMes(S.mes);
@@ -554,8 +569,8 @@ function renderGastos() {
   $("#gLista").innerHTML = html || `<div class="empty">Nenhuma transação${q ? " para essa busca" : ""}.</div>`;
   $$(".tx", $("#gLista")).forEach(el => el.onclick = () => abrirTx(el.dataset.id));
 }
-$("#mPrev").onclick = () => { S.mes = new Date(S.mes.getFullYear(), S.mes.getMonth() - 1, 1); renderGastos(); };
-$("#mNext").onclick = () => { S.mes = new Date(S.mes.getFullYear(), S.mes.getMonth() + 1, 1); renderGastos(); };
+$("#mPrev").onclick = () => { if (S.per === "ano") { S.ano--; return renderGastos(); } S.mes = new Date(S.mes.getFullYear(), S.mes.getMonth() - 1, 1); renderGastos(); };
+$("#mNext").onclick = () => { if (S.per === "ano") { S.ano++; return renderGastos(); } S.mes = new Date(S.mes.getFullYear(), S.mes.getMonth() + 1, 1); renderGastos(); };
 $$("#segQuem button").forEach(b => b.onclick = () => { S.quem = b.dataset.q; $$("#segQuem button").forEach(x => x.classList.toggle("on", x === b)); renderGastos(); });
 $("#gBusca").oninput = e => { S.busca = e.target.value; renderGastos(); };
 
@@ -745,6 +760,47 @@ function interpretar(linhas, topo, pe) {
   const ultima = itens.length ? new Date(Math.max(...itens.map(x => +x.data))) : null;
   return { itens, ruins, final, emissao, soma, total, foraDeOrdem, ultima, confere: total !== null && soma === total && !ruins.length && !foraDeOrdem };
 }
+
+/* ---------- visão do ano ---------- */
+const mesAbr = (a, i) => new Date(a, i, 1).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
+const linhaTx = (t, comDia) => { const ent = t.tipo === "CREDIT";
+  return `<div class="tx" data-id="${esc(t.id)}"><div class="ic" style="background:${ent ? "var(--pos)" : corCat(t.categoria)}"></div><div class="l"><b>${esc(t.descricao)}</b><small>${comDia ? parseD(t.data).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }).replace(".", "") + " · " : ""}${esc(t.categoria)}${t.pago_pelo_pai ? ' · <span style="color:var(--pai)">pai</span>' : ""}</small></div><div class="r num ${ent ? "pos" : ""}">${ent ? "+ " : ""}${brl(t.valor)}</div></div>`; };
+function renderAno() {
+  const h = new Date(), ano = S.ano, ate = ano === h.getFullYear() ? h.getMonth() : 11;
+  $("#mLabel").textContent = ano; $("#mPrev").disabled = !S.tx.some(t => +t.data.slice(0, 4) < ano); $("#mNext").disabled = ano >= h.getFullYear();
+  $("#gRotulo").textContent = { todos: "Total gasto", meus: "Seus gastos", pai: "Cartão do pai" }[S.quem] + " em " + ano;
+  const tudo = S.tx.filter(t => +t.data.slice(0, 4) === ano), gastos = tudo.filter(t => t.eh_gasto && filtroQuem(t)), tot = soma(gastos);
+  $("#gTotal").textContent = brl(tot);
+  const M = Array.from({ length: 12 }, () => ({ meus: 0, pai: 0 })), cat = {};
+  for (const t of gastos) { const i = +t.data.slice(5, 7) - 1, v = Number(t.valor_gasto); M[i][t.pago_pelo_pai ? "pai" : "meus"] += v; (cat[t.categoria] ||= Array(12).fill(0))[i] += v; }
+  const T = M.map(x => x.meus + x.pai), com = T.filter(v => v > 0).length || 1, mx = T.indexOf(Math.max(...T)), pai = soma(gastos.filter(t => t.pago_pelo_pai));
+  // avisos do que falta para o ano ficar completo
+  const contasPai = S.contas.filter(c => importado(c)), tem = new Set(S.faturas.filter(f => contasPai.some(c => c.id === f.conta_id)).map(f => (f.dados || {}).mes));
+  const falta = []; if (contasPai.length && S.quem !== "meus") for (let i = 0; i <= ate; i++) if (!tem.has(`${ano}-${String(i + 1).padStart(2, "0")}`)) falta.push(i);
+  const seguidos = falta.length > 2 && falta.at(-1) - falta[0] === falta.length - 1;
+  const listaFalta = seguidos ? `${mesAbr(ano, falta[0])} a ${mesAbr(ano, falta.at(-1))}` : falta.map(i => mesAbr(ano, i)).join(", ");
+  const prim = S.tx.length ? S.tx.at(-1).data : "", parcial = prim.slice(0, 4) === String(ano) && prim.slice(5) > "01-05";
+  $("#aResumo").innerHTML = `<h2>Resumo de ${ano}</h2><div class="grid2"><div><div class="sub">Média por mês</div><div class="mini num">${brl(tot / com)}</div></div><div><div class="sub">Mês mais caro</div><div class="mini num"><span style="text-transform:capitalize">${tot ? mesAbr(ano, mx) : "--"}</span></div><div class="sub num">${tot ? brl(T[mx]) : ""}</div></div>
+    ${S.quem === "todos" ? `<div><div class="sub">Seus</div><div class="mini num">${brl(tot - pai)}</div></div><div><div class="sub">Cartão do pai</div><div class="mini num" style="color:var(--pai)">${brl(pai)}</div></div>` : ""}</div>
+    ${falta.length ? `<div class="acao">Faltam as faturas do Aeternum de <b>${listaFalta}</b>. Até lá, o total e a média ficam abaixo do real.</div>` : ""}${parcial ? `<div class="acao">Os dados deste ano começam em ${fmtD(prim)}.</div>` : ""}`;
+  // gráfico: 12 meses, seus gastos embaixo e o cartão do pai em cima
+  const W = 330, H = 180, pt = 20, pb = 24, bw = W / 12, max = Math.max(...T, 1), alt = v => Math.max(0, v) / max * (H - pt - pb);
+  $("#aChart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Gastos por mês em ${ano}"><line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="var(--line)"/>${M.map((m, i) => { const x = i * bw + 4, w = bw - 8, a = alt(m.meus), b = alt(m.pai), y = H - pb;
+    return `<g class="b" data-i="${i}" style="cursor:pointer"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>${a ? `<rect x="${x}" y="${y - a}" width="${w}" height="${a}" rx="3" fill="var(--accent)"/>` : ""}${b ? `<rect x="${x}" y="${y - a - b}" width="${w}" height="${Math.max(1, b - (a ? 2 : 0))}" rx="3" fill="var(--pai)"/>` : ""}${tot && i === mx ? `<text x="${Math.min(W - 26, Math.max(26, x + w / 2))}" y="${y - a - b - 6}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text)">${brlK(T[i])}</text>` : ""}<text x="${x + w / 2}" y="${H - 7}" text-anchor="middle" font-size="11" fill="var(--text-2)">${mesAbr(ano, i)}</text></g>`; }).join("")}</svg>`;
+  $$("#aChart g.b").forEach(g => g.onclick = () => { if (+g.dataset.i > ate) return; S.mes = new Date(ano, +g.dataset.i, 1); periodo("mes"); });
+  const cats = Object.entries(cat).map(([n, v]) => [n, v, v.reduce((a, b) => a + b, 0)]).sort((a, b) => b[2] - a[2]), cel = v => S.oculto ? "••" : v ? Math.round(v).toLocaleString("pt-BR") : "–", ms = [...Array(ate + 1).keys()];
+  $("#aTabela").innerHTML = `<table class="t num larga"><tr><th>Em reais</th>${ms.map(i => `<th>${mesAbr(ano, i)}</th>`).join("")}<th>Ano</th></tr>${cats.map(([n, v, s]) => `<tr><td>${esc(n)}</td>${ms.map(i => `<td>${cel(v[i])}</td>`).join("")}<td><b>${cel(s)}</b></td></tr>`).join("")}<tr><td><b>Total</b></td>${ms.map(i => `<td><b>${cel(T[i])}</b></td>`).join("")}<td><b>${cel(tot)}</b></td></tr></table>`;
+  barrasCategorias(gastos, $("#gCats"), false);
+  $("#gLegend").classList.toggle("hidden", S.quem !== "todos");
+  // lista: busca no ano inteiro ou as maiores compras
+  const q = S.busca.trim().toLowerCase(), el = $("#gLista");
+  if (q) { const l = tudo.filter(t => filtroQuem(t) && ((t.descricao || "").toLowerCase().includes(q) || (t.categoria || "").toLowerCase().includes(q))), g = l.filter(t => t.eh_gasto);
+    el.innerHTML = l.length ? `<div class="totbusca"><span class="sub">${g.length} ${g.length === 1 ? "gasto" : "gastos"} em ${ano}</span><div class="mini num">${brl(soma(g))}</div></div>${l.slice(0, 200).map(t => linhaTx(t, 1)).join("")}${l.length > 200 ? `<div class="empty">Mostrando os 200 mais recentes.</div>` : ""}` : `<div class="empty">Nenhuma transação para essa busca.</div>`;
+  } else el.innerHTML = `<h2 style="margin-top:14px">Maiores gastos do ano</h2>` + ([...gastos].sort((a, b) => b.valor_gasto - a.valor_gasto).slice(0, 10).map(t => linhaTx(t, 1)).join("") || `<div class="empty">Nenhum gasto neste ano.</div>`);
+  $$(".tx", el).forEach(x => x.onclick = () => abrirTx(x.dataset.id));
+}
+function periodo(p) { S.per = p; $$("#segPer button").forEach(x => x.classList.toggle("on", x.dataset.p === p)); renderGastos(); }
+$$("#segPer button").forEach(b => b.onclick = () => { if (b.dataset.p === "ano") S.ano = S.mes.getFullYear(); periodo(b.dataset.p); });
 
 /* ---------- insights ---------- */
 const GRUPOS = [[/APPLE\.?COM/i, "Apple"], [/^UBER|UBERRIDES/i, "Uber"], [/99 ?FOOD/i, "99Food"], [/^99( |$|\*|APP|POP)/i, "99"], [/^IFD|IFOOD/i, "iFood"], [/SEPHORA/i, "Sephora"], [/HERING/i, "Hering"], [/ZARA/i, "Zara"], [/SHEIN/i, "Shein"], [/GOOGLE/i, "Google"], [/CANVA/i, "Canva"]];
